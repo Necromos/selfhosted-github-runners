@@ -1,0 +1,78 @@
+(version 1)
+; Limits jobs on the mac-build runners. Used when BUILD_SANDBOX=1.
+; Later rules override earlier ones. setup.sh passes the parameters:
+;   HOME    home directory of the runner account
+;   SETUP   directory with setup.sh
+;   RUNNER  directory of this runner
+;   PARENTS regular expression matching every directory above RUNNER
+(allow default)
+
+; Reading: nothing in home directories except what git and Xcode need.
+(deny file-read-data (subpath "/Users") (subpath (param "SETUP")))
+(allow file-read-data
+  (literal "/Users")
+  (literal (param "HOME"))
+  (literal (string-append (param "HOME") "/.gitconfig"))
+  (subpath (string-append (param "HOME") "/.config/git"))
+  (subpath (string-append (param "HOME") "/Library/Caches/com.apple.dt.Xcode"))
+  (subpath (string-append (param "HOME") "/Library/Caches/com.apple.dt.xcodebuild"))
+  (subpath (string-append (param "HOME") "/Library/Caches/org.swift.swiftpm"))
+  (subpath (string-append (param "HOME") "/Library/Developer"))
+  (subpath (string-append (param "HOME") "/Library/Preferences"))
+  (subpath (string-append (param "HOME") "/Library/org.swift.swiftpm"))
+  (subpath (string-append (param "SETUP") "/hooks"))
+  (subpath (string-append (param "SETUP") "/sandbox"))
+  (subpath (param "RUNNER")))
+; The runner refuses to start unless it can list every directory above its own.
+; This shows the names in those directories, not the contents of the files.
+(allow file-read-data (regex (param "PARENTS")))
+
+; Writing: this runner's own files and what Xcode cannot be told to keep elsewhere:
+; the account's temporary and cache directories (/var/folders/.../T and C) and the
+; SwiftPM manifest and repository cache. All runners of the account share these.
+; To let jobs use another tool's cache, such as ~/.cocoapods, add it here and to the list above.
+(deny file-write* (subpath "/"))
+(allow file-write*
+  (subpath "/dev")
+  (regex #"^/private/var/folders/[^/]+/[^/]+/[TC](/|$)")
+  (subpath (string-append (param "HOME") "/Library/Caches/org.swift.swiftpm")))
+(deny file-write* (subpath (param "SETUP")))
+(allow file-write*
+  (subpath (string-append (param "RUNNER") "/app"))
+  (subpath (string-append (param "RUNNER") "/derived-data"))
+  (subpath (string-append (param "RUNNER") "/spm"))
+  (subpath (string-append (param "RUNNER") "/tmp")))
+
+; A .service file makes config.sh refuse to unregister the runner. Replacing app itself
+; would redirect the files setup.sh writes into it.
+(deny file-write*
+  (literal (string-append (param "RUNNER") "/app/.service"))
+  (literal (string-append (param "RUNNER") "/app")))
+
+; The runner's updater needs ps, which is setuid and therefore cannot run in a sandbox.
+(allow process-exec (with no-sandbox) (literal "/bin/ps"))
+
+; Ways to start code outside this sandbox.
+(deny lsopen)
+(deny appleevent-send)
+(deny mach-lookup (global-name "com.apple.CoreSimulator.CoreSimulatorService"))
+
+; cfprefsd writes preferences outside the sandbox, so the file rules do not cover them.
+(deny user-preference-write)
+
+; Terminal input injection into the terminal of whoever started the sandbox. Only this
+; request: xcodebuild test needs other terminal requests for the processes it starts.
+(deny file-ioctl (ioctl-command TIOCSTI))
+
+; Debuggers: attaching to processes outside the sandbox, such as the mac-ui runner.
+(deny mach-priv-task-port)
+(allow mach-priv-task-port (target self) (target same-sandbox))
+
+; Jobs may only signal their own processes.
+(deny signal)
+(allow signal (target self) (target same-sandbox))
+
+; Sockets that act with the user's own access: Docker and the SSH agent.
+(deny network-outbound
+  (remote unix-socket (path-regex #"/docker\.sock$"))
+  (remote unix-socket (path-regex #"/com\.apple\.launchd\.[^/]+/Listeners$")))

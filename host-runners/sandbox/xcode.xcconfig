@@ -1,0 +1,4 @@
+// Applied to every xcodebuild on sandboxed runners, through XCODE_XCCONFIG_FILE.
+// macOS does not allow a sandbox inside a sandbox, so Xcode must not start its own.
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+OTHER_SWIFT_FLAGS = $(inherited) -disable-sandbox

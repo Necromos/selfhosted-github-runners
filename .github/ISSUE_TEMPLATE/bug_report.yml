@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in setup.sh or the sandbox does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security problems, do not open an issue: follow SECURITY.md.
+        Remove tokens, keys, host names and private repository names from everything you paste.
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Setup
+      options:
+        - host-runners
+        - host-runners with BUILD_SANDBOX=1
+        - tart-cilicon
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `sw_vers -productVersion`, `xcodebuild -version | head -1`, and the runner or Cilicon version.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The command you ran, its full output, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: Output of ./setup.sh status
+      render: text

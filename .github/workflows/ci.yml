@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: |
+          shellcheck --version
+          shellcheck host-runners/setup.sh host-runners/hooks/*.sh host-runners/tests/*.sh \
+            tart-cilicon/setup.sh tart-cilicon/tests/*.sh
+
+  tests:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: host-runners setup
+        run: host-runners/tests/setup-test.sh
+      - name: host-runners sandbox
+        run: host-runners/tests/sandbox-test.sh
+      - name: tart-cilicon setup
+        run: tart-cilicon/tests/setup-test.sh
