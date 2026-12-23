@@ -101,7 +101,7 @@ The sandbox uses macOS's built-in `sandbox-exec`. It is meant to limit the damag
 | reading home directories, except the Git configuration and some of `~/Library` | reading this runner's own files and credentials |
 | reading or changing other runners, `setup.sh` and the sandbox profile | changing this runner's own files, which affects its later jobs |
 | writing to `/tmp` | listing the directories above the runner (names only) |
-| writing outside this runner, except the account's temporary and cache directories under `/var/folders` and the SwiftPM cache | changing those shared temporary and cache directories |
+| writing outside this runner, except the account's temporary and cache directories under `/var/folders`, the SwiftPM cache and disk images mounted at `/Volumes/<UUID>` | changing those shared temporary and cache directories, and disk images mounted that way |
 | starting apps, simulators and LaunchAgents, changing preferences (`defaults write`) | using the network, including your local network |
 | the Docker socket, the SSH agent, stopping or debugging processes of other runners, typing into the terminal that ran `setup.sh` | listing all processes of the account and **reading their environment variables** |
 

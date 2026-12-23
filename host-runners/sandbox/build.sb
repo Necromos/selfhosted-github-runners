@@ -30,11 +30,13 @@
 ; Writing: this runner's own files and what Xcode cannot be told to keep elsewhere:
 ; the account's temporary and cache directories (/var/folders/.../T and C) and the
 ; SwiftPM manifest and repository cache. All runners of the account share these.
+; Sparkle's generate_appcast mounts disk images at /Volumes/<UUID> and cannot be told otherwise.
 ; To let jobs use another tool's cache, such as ~/.cocoapods, add it here and to the list above.
 (deny file-write* (subpath "/"))
 (allow file-write*
   (subpath "/dev")
   (regex #"^/private/var/folders/[^/]+/[^/]+/[TC](/|$)")
+  (regex #"^/Volumes/[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+(/|$)")
   (subpath (string-append (param "HOME") "/Library/Caches/org.swift.swiftpm")))
 (deny file-write* (subpath (param "SETUP")))
 (allow file-write*
