@@ -86,6 +86,7 @@ denied_at "list ~/.ssh" "$HOME_REAL/.ssh" /bin/ls -a "$HOME_REAL/.ssh"
 denied "write to the home directory" /usr/bin/touch "$HOME_REAL/.sandbox-test"
 denied_at "write to LaunchAgents" "$HOME_REAL/Library/LaunchAgents" /usr/bin/touch "$HOME_REAL/Library/LaunchAgents/sandbox-test.plist"
 denied "write to /private/tmp" /usr/bin/touch "/private/tmp/sandbox-test.$$"
+denied "create a named directory in /Volumes" /bin/mkdir "/Volumes/sandbox-test.$$"
 denied_at "write to SwiftPM configuration" "$HOME_REAL/Library/org.swift.swiftpm" /usr/bin/touch "$HOME_REAL/Library/org.swift.swiftpm/sandbox-test"
 denied "write to the setup directory" /usr/bin/touch "$SETUP/sandbox-test"
 denied "write to the runner directory" /usr/bin/touch "$RUNNER/sandboxed"
@@ -130,6 +131,15 @@ allowed "write to its own app" /usr/bin/touch "$RUNNER/app/x"
 allowed "write to its own tmp" /usr/bin/touch "$RUNNER/tmp/x"
 allowed "write to its own DerivedData" /usr/bin/touch "$RUNNER/derived-data/x"
 allowed "write to the user temp directory" /bin/sh -c 'f="$(getconf DARWIN_USER_TEMP_DIR)sandbox-test.$$" && touch "$f" && rm "$f"'
+# Read-write and at a new /Volumes/<UUID>, as Sparkle's generate_appcast mounts a release.
+mkdir "$WORK/image"
+if hdiutil create -quiet -fs HFS+ -volname sandbox-test -srcfolder "$WORK/image" "$RUNNER/tmp/test.dmg"; then
+  allowed "mount a disk image at /Volumes/<UUID>" /bin/sh -c \
+    'm="/Volumes/$(uuidgen)" && hdiutil attach -quiet -nobrowse -mountpoint "$m" "$1" && hdiutil detach -quiet "$m"' \
+    sh "$RUNNER/tmp/test.dmg"
+else
+  echo "skip  mount a disk image: could not create one"
+fi
 allowed "stop its own child" /bin/sh -c 'sleep 30 & kill $!'
 allowed "run ps" /bin/ps -p $$
 allowed "list the directories above the runner" /bin/ls "$SETUP/runners" "$SETUP" "$HOME_REAL"
